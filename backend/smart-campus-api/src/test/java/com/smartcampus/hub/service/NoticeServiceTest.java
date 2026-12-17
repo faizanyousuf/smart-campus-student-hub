@@ -44,7 +44,7 @@ class NoticeServiceTest {
                 User.Role.ADMIN
         );
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(author));
+        when(userRepository.findByEmail("admin@smartcampus.edu")).thenReturn(Optional.of(author));
         when(noticeRepository.save(any(Notice.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -52,11 +52,10 @@ class NoticeServiceTest {
                 "Exam schedule",
                 "The exam timetable is published.",
                 Notice.Category.ACADEMIC,
-                false,
-                1L
+                false
         );
 
-        NoticeResponse response = noticeService.create(request);
+        NoticeResponse response = noticeService.create("admin@smartcampus.edu", request);
 
         assertEquals("Exam schedule", response.title());
         assertEquals("Campus Admin", response.postedByName());

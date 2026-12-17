@@ -34,6 +34,11 @@ local-db/
 # Local uploads
 uploads/
 
+# Presentation / docs artifacts
+docs/screenshots/
+*.pptx
+*.pdf
+
 # IDE / OS files
 .idea/
 .vscode/

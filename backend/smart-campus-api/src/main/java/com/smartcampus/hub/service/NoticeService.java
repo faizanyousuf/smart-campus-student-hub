@@ -47,10 +47,9 @@ public class NoticeService {
 
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @Transactional
-    public NoticeResponse create(NoticeRequest request) {
-        User author = userRepository.findById(request.postedById())
-                .orElseThrow(() -> new NoSuchElementException(
-                        "User not found: " + request.postedById()));
+    public NoticeResponse create(String authorEmail, NoticeRequest request) {
+        User author = userRepository.findByEmail(authorEmail)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + authorEmail));
 
         Notice notice = new Notice(
                 request.title(),

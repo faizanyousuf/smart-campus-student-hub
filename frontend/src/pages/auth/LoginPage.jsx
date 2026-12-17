@@ -7,8 +7,8 @@ import { ErrorBox } from '../../components/ui.jsx';
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const [email, setEmail] = useState('student@smartcampus.edu');
-  const [password, setPassword] = useState('Demo@12345');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -46,6 +46,7 @@ export default function LoginPage() {
                 placeholder="you@smartcampus.edu"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                required
               />
             </div>
             <div className="field field-full">
@@ -57,6 +58,7 @@ export default function LoginPage() {
                 placeholder="Enter your password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                required
               />
             </div>
           </div>
@@ -68,12 +70,6 @@ export default function LoginPage() {
             </button>
           </div>
         </form>
-
-        <div className="auth-demo">
-          Demo student: <code>student@smartcampus.edu</code> / <code>Demo@12345</code>
-          <br />
-          Staff and admin accounts use the same demo password.
-        </div>
 
         <div className="auth-switch">
           New to campus? <Link to="/register">Create an account</Link>

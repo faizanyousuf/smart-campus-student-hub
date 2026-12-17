@@ -17,9 +17,6 @@ public record NoticeRequest(
         @NotNull(message = "Category is required")
         Notice.Category category,
 
-        boolean pinned,
-
-        @NotNull(message = "postedById is required")
-        Long postedById
+        boolean pinned
 ) {
 }

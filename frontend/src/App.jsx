@@ -8,6 +8,7 @@ import DashboardPage from './pages/dashboard/DashboardPage.jsx';
 import NoticesPage from './pages/notices/NoticesPage.jsx';
 import ComplaintsPage from './pages/complaints/ComplaintsPage.jsx';
 import LostFoundPage from './pages/lostfound/LostFoundPage.jsx';
+import UsersPage from './pages/admin/UsersPage.jsx';
 
 function App() {
   const { user, loading } = useAuth();
@@ -56,6 +57,7 @@ function App() {
         <Route path="/notices" element={<NoticesPage />} />
         <Route path="/complaints" element={<ComplaintsPage />} />
         <Route path="/lost-found" element={<LostFoundPage />} />
+        <Route path="/admin/users" element={<UsersPage />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

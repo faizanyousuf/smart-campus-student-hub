@@ -4,15 +4,13 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
 });
 
-// Used solely to renew an expired JWT. Kept in browser storage (never in
-// source control) and cleared only on an explicit logout or a failed renewal.
+// Used solely to renew an expired JWT after it expires. Kept only for the
+// current browser tab (sessionStorage) and cleared on explicit logout or failed renewal.
 const CREDENTIALS_KEY = 'sc_session_credentials';
 
 function loadCredentials() {
   try {
-    const raw =
-      sessionStorage.getItem(CREDENTIALS_KEY) ||
-      localStorage.getItem(CREDENTIALS_KEY);
+    const raw = sessionStorage.getItem(CREDENTIALS_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -24,15 +22,13 @@ let renewalInFlight = null;
 
 export function rememberCredentials(email, password) {
   credentials = { email, password };
-  const serialized = JSON.stringify(credentials);
-  sessionStorage.setItem(CREDENTIALS_KEY, serialized);
-  localStorage.setItem(CREDENTIALS_KEY, serialized);
+  sessionStorage.setItem(CREDENTIALS_KEY, JSON.stringify(credentials));
 }
 
 export function forgetCredentials() {
   credentials = null;
   sessionStorage.removeItem(CREDENTIALS_KEY);
-  localStorage.removeItem(CREDENTIALS_KEY);
+  localStorage.removeItem(CREDENTIALS_KEY); // clear legacy copies
 }
 
 function clearSession() {

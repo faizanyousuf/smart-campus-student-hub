@@ -7,6 +7,8 @@ import com.smartcampus.hub.entity.Notice;
 import com.smartcampus.hub.service.NoticeService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -38,8 +40,9 @@ public class NoticeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public NoticeResponse create(@Valid @RequestBody NoticeRequest request) {
-        return noticeService.create(request);
+    public NoticeResponse create(@AuthenticationPrincipal UserDetails userDetails,
+                                 @Valid @RequestBody NoticeRequest request) {
+        return noticeService.create(userDetails.getUsername(), request);
     }
 
     @PutMapping("/{id}")

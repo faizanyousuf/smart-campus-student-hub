@@ -1,53 +1,36 @@
-# Smart Campus Student Hub — Rebuild
+# Smart Campus Student Hub
 
-A clean, guided rebuild of the Smart Campus Student Hub.
+A full-stack campus portal for notices, complaints, lost & found, and role-aware dashboards.
 
-- Working folder: `Desktop/rebuild/smart-campus`
-- Original project at `Desktop/smart-campus` is untouched
 - GitHub repo: `https://github.com/faizanyousuf/smart-campus-student-hub.git`
-- Status: **complete — 17 of 17 stages**
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
-| Backend | Java 17 bytecode, Spring Boot 3.3.5, Maven |
+| Backend | Java 17, Spring Boot 3.3.5, Maven |
 | Database | MySQL 8, schema managed by `schema.sql` (`ddl-auto: none`) |
-| Security | Spring Security + stateless JWT |
+| Security | Spring Security + stateless JWT (BCrypt passwords) |
 | Frontend | React 18, Vite 5, Axios, React Router v6 |
 | Tests | JUnit 5 + Mockito (`spring-boot-starter-test`) |
 
 ## Modules
 
-- **Auth** — login, register, `/auth/me` session restore, logout
-- **Notices** — public reading; staff/admin create, edit, pin, unpin, delete
+- **Auth** — register, login, `/auth/me` session restore, logout
+- **Notices** — public reading; staff/admin create, edit, pin, unpin, delete (author taken from the signed-in user)
 - **Complaints** — students submit and view their own; staff/admin assign and change status
 - **Lost & Found** — report items, claim **FOUND** items only, approve/reject claims, item status updates. Submitting a claim moves the item to `MATCHED`; staff approval moves it to `CLAIMED`; rejecting the last pending claim returns it to `OPEN`.
 - **Dashboard** — role-aware summary counts
-
-## Demo accounts
-
-All demo accounts use password:
-
-```text
-Demo@12345
-```
-
-| Role | Email |
-|---|---|
-| Admin | `admin@smartcampus.edu` |
-| Staff | `staff@smartcampus.edu` |
-| Student | `student@smartcampus.edu` |
-| Student | `student2@smartcampus.edu` |
 
 ## Repository layout
 
 ```text
 smart-campus/
 ├── backend/smart-campus-api/
+│   ├── Dockerfile
 │   └── src/main/
 │       ├── java/com/smartcampus/hub/
-│       │   ├── config/        # DataSeeder
+│       │   ├── config/        # Admin bootstrap (env-driven)
 │       │   ├── controller/    # REST controllers
 │       │   ├── dto/           # Request/response records
 │       │   ├── entity/        # JPA entities
@@ -57,16 +40,13 @@ smart-campus/
 │       │   └── service/       # Business logic
 │       └── resources/
 │           ├── application.yml
-│           ├── application-local.yml   # ignored; real secrets
 │           └── db/schema.sql
-├── frontend/
-│   └── src/
-│       ├── index.css          # Global styling
-│       ├── api/               # Axios helper with JWT interceptor
-│       ├── components/        # Layout, ProtectedRoute
-│       ├── context/           # AuthContext
-│       └── pages/             # auth, dashboard, notices, complaints, lostfound
-└── docs/screenshots/
+└── frontend/
+    └── src/
+        ├── api/               # Axios helper with JWT interceptor
+        ├── components/        # Layout, ProtectedRoute, UI primitives
+        ├── context/           # AuthContext
+        └── pages/             # auth, dashboard, notices, complaints, lostfound
 ```
 
 ## Local setup
@@ -125,11 +105,7 @@ mvn test
 mvn spring-boot:run
 ```
 
-Seed message on success:
-
-```text
-Seed complete. Demo login: student@smartcampus.edu / Demo@12345
-```
+The API starts on `http://localhost:8080`. Health check: `GET /api/health`.
 
 ### 4. Frontend
 
@@ -139,11 +115,19 @@ npm install
 npm run dev
 ```
 
-Open:
+Open `http://localhost:5173`.
 
-```text
-http://localhost:5173
+### 5. First admin (real deployments)
+
+There is no demo/seed data. Create the first admin by setting these environment variables once (or insert an ADMIN user directly in the DB):
+
+```bash
+APP_BOOTSTRAP_ADMIN_EMAIL=admin@yourcampus.edu
+APP_BOOTSTRAP_ADMIN_PASSWORD='a-strong-password'
+APP_BOOTSTRAP_ADMIN_FULL_NAME='Campus Admin'
 ```
+
+The bootstrap runs on startup and only creates the admin if that email does not already exist. Remove the password env var after the first successful start.
 
 ## Main API endpoints
 
@@ -163,6 +147,39 @@ http://localhost:5173
 | GET | `/api/claims` | authenticated |
 | PATCH | `/api/claims/{id}/decision` | staff/admin |
 | GET | `/api/dashboard` | authenticated |
+
+## Real deployment (recommended: Vercel + Render + Aiven)
+
+This project is a static React SPA + a stateful Spring Boot API + MySQL. The cleanest low-cost setup:
+
+| Piece | Platform | Why |
+|---|---|---|
+| Frontend | **Vercel** (or Netlify) | Free static hosting, CDN, automatic builds from GitHub |
+| Backend | **Render** Web Service (Docker) | Runs the Spring Boot container, HTTPS, easy env vars, health checks |
+| Database | **Aiven for MySQL** (free tier) or **PlanetScale** | Managed MySQL with TLS; no DB server to maintain |
+
+*Why not put the backend on Vercel?* Vercel serverless functions are not a good fit for a long-running Spring Boot/JPA app. Render/Railway/Fly.io run the container as a real service.
+
+### Deploy steps
+
+1. **Database (Aiven MySQL)**: create a MySQL service, note the host/port/db/user/password. Load `backend/smart-campus-api/src/main/resources/db/schema.sql` into it once.
+2. **Backend (Render)**: New → Web Service → connect the repo, **Root Directory** = `backend/smart-campus-api`, **Runtime** = Docker. Set env vars:
+   - `SPRING_DATASOURCE_URL=jdbc:mysql://<host>:<port>/<db>?sslMode=REQUIRED`
+   - `SPRING_DATASOURCE_USERNAME=...`
+   - `SPRING_DATASOURCE_PASSWORD=...`
+   - `APP_JWT_SECRET=<openssl rand -base64 48>`
+   - `APP_CORS_ALLOWED_ORIGIN_PATTERNS=https://<your-vercel-domain>`
+   - `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD` / `APP_BOOTSTRAP_ADMIN_FULL_NAME` (first boot only, then remove password)
+3. **Frontend (Vercel)**: import the repo, **Root Directory** = `frontend`, Build = `npm run build`, Output = `dist`. Set env var:
+   - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com/api`
+
+### Production checklist
+
+- `APP_JWT_SECRET` is set to a long random value (app refuses to start without it).
+- CORS is locked to your real frontend origin (not `*`).
+- DB credentials and JWT secret are only in platform env vars / secret managers.
+- HTTPS everywhere (Render/Vercel provide it).
+- No demo/seed data; first admin created via bootstrap env vars, then removed.
 
 ## Verification commands
 

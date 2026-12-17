@@ -37,7 +37,7 @@ export default function NoticesPage() {
     setError('');
 
     try {
-      await api.post('/notices', { ...form, postedById: user.id });
+      await api.post('/notices', form);
       setForm(emptyForm);
       load();
     } catch (err) {

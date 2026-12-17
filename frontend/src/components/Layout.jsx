@@ -6,7 +6,8 @@ const navigation = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
   { to: '/notices', label: 'Notices', icon: 'notice' },
   { to: '/complaints', label: 'Complaints', icon: 'complaint' },
-  { to: '/lost-found', label: 'Lost & Found', icon: 'lostfound' }
+  { to: '/lost-found', label: 'Lost & Found', icon: 'lostfound' },
+  { to: '/admin/users', label: 'Users', icon: 'users', roles: ['ADMIN'] }
 ];
 
 const linkClass = ({ isActive }) => (isActive ? 'nav-item active' : 'nav-item');
@@ -25,7 +26,8 @@ export default function Layout() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const current = navigation.find((item) => location.pathname.startsWith(item.to));
+  const visibleNav = navigation.filter((item) => !item.roles || item.roles.includes(user.role));
+  const current = visibleNav.find((item) => location.pathname.startsWith(item.to));
   const pageName = current?.label || 'Workspace';
 
   const doLogout = () => {
@@ -48,7 +50,7 @@ export default function Layout() {
 
         <div className="sidebar-label">Workspace</div>
         <nav className="nav-list">
-          {navigation.map((item) => (
+          {visibleNav.map((item) => (
             <NavLink key={item.to} to={item.to} className={linkClass}>
               <Icon name={item.icon} size={18} />
               <span>{item.label}</span>
