@@ -70,7 +70,7 @@ public class SecurityConfig {
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Allow local dev by default; override with APP_CORS_ALLOWED_ORIGIN_PATTERNS in deployment.
+        // Allow local dev by default; override with APP_CORS_ALLOWED_ORIGIN_PATTERNS when needed.
         configuration.setAllowedOriginPatterns(allowedOriginPatterns);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));

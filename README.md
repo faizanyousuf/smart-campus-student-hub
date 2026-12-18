@@ -26,12 +26,7 @@ A full-stack campus portal for notices, complaints, lost & found, and role-aware
 
 ```text
 smart-campus/
-├── DEPLOY_ORACLE.md           # one-VM deployment guide
-├── docker-compose.yml         # MySQL + API + Caddy/React on one host
-├── .env.example               # server secrets template (copy to .env)
-├── deploy/oracle/init-db.sh   # loads schema.sql on first DB boot
 ├── backend/smart-campus-api/
-│   ├── Dockerfile
 │   └── src/main/
 │       ├── java/com/smartcampus/hub/
 │       │   ├── config/        # Admin bootstrap (env-driven)
@@ -46,8 +41,6 @@ smart-campus/
 │           ├── application.yml
 │           └── db/schema.sql
 └── frontend/
-    ├── Dockerfile             # Node build -> Caddy static server
-    ├── Caddyfile              # HTTPS + SPA fallback + /api proxy
     └── src/
         ├── api/               # Axios helper with JWT interceptor
         ├── components/        # Layout, ProtectedRoute, UI primitives
@@ -123,7 +116,7 @@ npm run dev
 
 Open `http://localhost:5173`.
 
-### 5. First admin (real deployments)
+### 5. First admin
 
 There is no demo/seed data. Create the first admin by setting these environment variables once (or insert an ADMIN user directly in the DB):
 
@@ -153,36 +146,6 @@ The bootstrap runs on startup and only creates the admin if that email does not 
 | GET | `/api/claims` | authenticated |
 | PATCH | `/api/claims/{id}/decision` | staff/admin |
 | GET | `/api/dashboard` | authenticated |
-
-## Real deployment (recommended: one Oracle Always Free VM)
-
-This project is a static React SPA + a stateful Spring Boot API + MySQL. Instead of three providers, everything runs on **one free server**:
-
-| Piece | Runs as |
-|---|---|
-| Frontend | Built React files served by **Caddy** (free automatic HTTPS, SPA fallback) |
-| Backend | Spring Boot container from `backend/smart-campus-api/Dockerfile` |
-| Database | MySQL 8 container; `schema.sql` loads automatically on first boot |
-
-Full click-by-click instructions: **[DEPLOY_ORACLE.md](DEPLOY_ORACLE.md)**. Short version:
-
-1. Create an Oracle Cloud Always Free **Ampere A1** VM (2 OCPU / 12 GB), Ubuntu 24.04 ARM.
-2. Open ports **80** and **443**; point a free domain (e.g. DuckDNS) at the public IP.
-3. Install Docker + Compose, clone the repo, copy `.env.example` to `.env`, fill in the secrets.
-4. `docker compose up -d --build` — Caddy serves the app at `https://<your-domain>` and proxies `/api` to the backend.
-5. Sign in with the bootstrap admin, then remove `APP_BOOTSTRAP_ADMIN_PASSWORD` from `.env`.
-
-> **Why not Aiven/PlanetScale?** Both retired their free MySQL plans. Oracle Always Free is genuinely free forever and keeps all three pieces on one box.
->
-> **Alternatives:** Railway can host MySQL + backend + frontend in one project on its $0 plan (with a $5/month usage cap and sleeping services); Vercel (frontend) + Render (backend) also works. Vercel serverless is not a good fit for a long-running Spring Boot/JPA app.
-
-### Production checklist
-
-- `APP_JWT_SECRET` is a long random value (app refuses to start without it).
-- `APP_CORS_ALLOWED_ORIGIN_PATTERNS` is locked to the real domain (not `*`).
-- Secrets live only in `.env` on the server (git-ignored) or in platform secret managers.
-- HTTPS is provided by Caddy (or the platform) — no plain HTTP in production.
-- No demo/seed data; first admin created via bootstrap env vars, then removed.
 
 ## Verification commands
 
