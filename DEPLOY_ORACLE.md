@@ -212,3 +212,23 @@ docker compose restart
 | Vercel (frontend) + Render (backend) + Aiven (DB) | One Oracle VM: Caddy + Spring Boot + MySQL in one `docker compose` file |
 | 3 accounts, 3 dashboards, 3 sets of secrets | 1 server, one `.env` |
 | Aiven/PlanetScale free tiers are gone | Oracle Always Free is genuinely free forever |
+
+## Useful links
+
+| What | Link |
+|---|---|
+| Oracle Cloud free signup | https://www.oracle.com/cloud/free/ |
+| OCI Console (login) | https://cloud.oracle.com/ |
+| Always Free resources / limits | https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm |
+| Create a Linux instance | https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/launchinginstance.htm |
+| First Linux instance tutorial | https://docs.oracle.com/en-us/iaas/Content/GSG/Reference/overviewworkflow.htm |
+| VCN quickstart (network setup) | https://docs.oracle.com/en-us/iaas/Content/Network/Tasks/quickstartnetworking.htm |
+| Security list / ingress rules | https://docs.oracle.com/en-us/iaas/Content/Network/Concepts/securitylists.htm |
+| SSH keys for Linux instances | https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/managingkeypairs.htm |
+| Available regions | https://www.oracle.com/cloud/data-regions.html |
+| Docker install on Ubuntu | https://docs.docker.com/engine/install/ubuntu/ |
+| Docker Compose docs | https://docs.docker.com/compose/ |
+| Free domain (DuckDNS) | https://www.duckdns.org/ |
+| Free domain / DNS (Cloudflare) | https://dash.cloudflare.com/ |
+| Caddy automatic HTTPS | https://caddyserver.com/docs/automatic-https |
+| Caddyfile reference | https://caddyserver.com/docs/caddyfile |
