@@ -17,6 +17,9 @@ public record NoticeRequest(
         @NotNull(message = "Category is required")
         Notice.Category category,
 
+        @Size(max = 100, message = "Department must be 100 characters or fewer")
+        String department,
+
         boolean pinned
 ) {
 }

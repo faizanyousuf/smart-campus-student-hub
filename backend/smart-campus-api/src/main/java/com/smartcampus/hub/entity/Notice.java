@@ -20,6 +20,9 @@ public class Notice extends BaseEntity {
     @Column(nullable = false, length = 20)
     private Category category = Category.GENERAL;
 
+    @Column(length = 100)
+    private String department;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "posted_by", nullable = false)
     private User postedBy;
@@ -57,6 +60,10 @@ public class Notice extends BaseEntity {
         return category;
     }
 
+    public String getDepartment() {
+        return department;
+    }
+
     public User getPostedBy() {
         return postedBy;
     }
@@ -79,6 +86,10 @@ public class Notice extends BaseEntity {
 
     public void setCategory(Category category) {
         this.category = category;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
     }
 
     public void setPostedBy(User postedBy) {

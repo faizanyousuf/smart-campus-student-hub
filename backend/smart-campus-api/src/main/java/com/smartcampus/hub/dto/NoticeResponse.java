@@ -10,6 +10,7 @@ public record NoticeResponse(
         String title,
         String body,
         Notice.Category category,
+        String department,
         boolean pinned,
         Long postedById,
         String postedByName,

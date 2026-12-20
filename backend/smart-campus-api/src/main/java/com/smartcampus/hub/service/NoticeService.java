@@ -57,6 +57,7 @@ public class NoticeService {
                 request.category(),
                 author
         );
+        notice.setDepartment(normalizeDepartment(request.department()));
         notice.setPinned(request.pinned());
 
         return toResponse(noticeRepository.save(notice));
@@ -69,6 +70,7 @@ public class NoticeService {
         notice.setTitle(request.title());
         notice.setBody(request.body());
         notice.setCategory(request.category());
+        notice.setDepartment(normalizeDepartment(request.department()));
         notice.setPinned(request.pinned());
         return toResponse(noticeRepository.save(notice));
     }
@@ -106,10 +108,17 @@ public class NoticeService {
                 notice.getTitle(),
                 notice.getBody(),
                 notice.getCategory(),
+                notice.getDepartment(),
                 notice.isPinned(),
                 notice.getPostedBy().getId(),
                 notice.getPostedBy().getFullName(),
                 notice.getCreatedAt()
         );
+    }
+
+    private String normalizeDepartment(String department) {
+        if (department == null) return null;
+        String trimmed = department.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

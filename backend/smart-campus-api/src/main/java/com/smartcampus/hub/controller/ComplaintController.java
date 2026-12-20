@@ -1,5 +1,6 @@
 package com.smartcampus.hub.controller;
 
+import com.smartcampus.hub.dto.ComplaintAssignRequest;
 import com.smartcampus.hub.dto.ComplaintRequest;
 import com.smartcampus.hub.dto.ComplaintResponse;
 import com.smartcampus.hub.dto.ComplaintStatusRequest;
@@ -42,13 +43,18 @@ public class ComplaintController {
 
     @PatchMapping("/{id}/assign")
     public ComplaintResponse assign(@PathVariable Long id,
-                                    @AuthenticationPrincipal UserDetails userDetails) {
-        return complaintService.assign(id, userDetails.getUsername());
+                                    @AuthenticationPrincipal UserDetails userDetails,
+                                    @RequestBody(required = false) ComplaintAssignRequest request) {
+        if (request == null || request.assigneeId() == null) {
+            return complaintService.assign(id, userDetails.getUsername());
+        }
+        return complaintService.assignTo(id, request.assigneeId(), userDetails.getUsername());
     }
 
     @PatchMapping("/{id}/status")
     public ComplaintResponse updateStatus(@PathVariable Long id,
-                                          @Valid @RequestBody ComplaintStatusRequest request) {
-        return complaintService.updateStatus(id, request);
+                                          @Valid @RequestBody ComplaintStatusRequest request,
+                                          @AuthenticationPrincipal UserDetails userDetails) {
+        return complaintService.updateStatus(id, request, userDetails.getUsername());
     }
 }

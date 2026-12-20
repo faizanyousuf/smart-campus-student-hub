@@ -32,12 +32,39 @@ export default function UsersPage() {
     }
   };
 
+  const changeDepartment = async (id, department) => {
+    setError('');
+    setBusyId(id);
+    try {
+      const r = await api.patch(`/users/${id}/department`, { department });
+      setUsers((prev) => prev.map((u) => (u.id === id ? r.data : u)));
+    } catch (e) {
+      setError(apiError(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const removeUser = async (u) => {
+    if (!window.confirm(`Delete user "${u.fullName}" (${u.email})? This cannot be undone.`)) return;
+    setError('');
+    setBusyId(u.id);
+    try {
+      await api.delete(`/users/${u.id}`);
+      setUsers((prev) => prev.filter((x) => x.id !== u.id));
+    } catch (e) {
+      setError(apiError(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <>
       <PageHeader
         eyebrow="Administration"
         title="Users & roles"
-        description="Promote faculty to staff or admin. Users register themselves; you control their access here."
+        description="Manage registered users: promote roles, set departments for staff/faculty, or remove accounts. Users register themselves; you control access here."
       />
       <ErrorBox message={error} />
       <div className="card">
@@ -55,6 +82,7 @@ export default function UsersPage() {
                 <th>Email</th>
                 <th>Department</th>
                 <th>Role</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -67,7 +95,24 @@ export default function UsersPage() {
                       <div className="muted" style={{ fontSize: 12 }}>{u.studentId || '—'}</div>
                     </td>
                     <td>{u.email}</td>
-                    <td>{u.department || <span className="muted">—</span>}</td>
+                    <td>
+                      {isSelf ? (
+                        u.department || <span className="muted">—</span>
+                      ) : (
+                        <input
+                          className="role-select"
+                          style={{ minWidth: 140 }}
+                          defaultValue={u.department || ''}
+                          placeholder="Set department"
+                          disabled={busyId === u.id}
+                          onBlur={(e) => {
+                            const val = e.target.value;
+                            if (val !== (u.department || '')) changeDepartment(u.id, val);
+                          }}
+                          onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }}
+                        />
+                      )}
+                    </td>
                     <td>
                       {isSelf ? (
                         <Badge tone="violet">{u.role} (you)</Badge>
@@ -82,11 +127,20 @@ export default function UsersPage() {
                         </select>
                       )}
                     </td>
+                    <td>
+                      {isSelf ? (
+                        <span className="muted">—</span>
+                      ) : (
+                        <button className="btn btn-sm btn-danger" disabled={busyId === u.id} onClick={() => removeUser(u)}>
+                          Delete
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
               {users.length === 0 && (
-                <tr><td colSpan="4" className="muted" style={{ padding: 18 }}>No users yet.</td></tr>
+                <tr><td colSpan="5" className="muted" style={{ padding: 18 }}>No users yet.</td></tr>
               )}
             </tbody>
           </table>

@@ -11,7 +11,7 @@ import {
   categoryTone
 } from '../../components/ui.jsx';
 
-const emptyForm = { title: '', body: '', category: 'GENERAL', pinned: false };
+const emptyForm = { title: '', body: '', category: 'GENERAL', department: '', pinned: false };
 
 export default function NoticesPage() {
   const { user } = useAuth();
@@ -112,7 +112,7 @@ export default function NoticesPage() {
                     onChange={(e) => setForm({ ...form, body: e.target.value })}
                   />
                 </div>
-                <div className="field field-full">
+                <div className="field">
                   <label htmlFor="notice-category">Category</label>
                   <select
                     id="notice-category"
@@ -124,6 +124,15 @@ export default function NoticesPage() {
                     <option>EVENT</option>
                     <option>URGENT</option>
                   </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="notice-department">Department (optional)</label>
+                  <input
+                    id="notice-department"
+                    placeholder="e.g. Computer Science"
+                    value={form.department}
+                    onChange={(e) => setForm({ ...form, department: e.target.value })}
+                  />
                 </div>
                 <div className="field field-full">
                   <label className="check-row">
@@ -162,12 +171,13 @@ export default function NoticesPage() {
                 <article className="list-item" key={notice.id}>
                   <div className="item-top">
                     <h4 className="item-title">{notice.title}</h4>
-                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                       {notice.pinned && (
                         <span className="pin-mark">
                           <Icon name="pin" size={12} /> Pinned
                         </span>
                       )}
+                      {notice.department && <Badge tone="blue">{notice.department}</Badge>}
                       <Badge tone={categoryTone(notice.category)}>{notice.category}</Badge>
                     </div>
                   </div>

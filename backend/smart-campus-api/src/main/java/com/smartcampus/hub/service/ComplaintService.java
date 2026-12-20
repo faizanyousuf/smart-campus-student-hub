@@ -87,10 +87,47 @@ public class ComplaintService {
 
     @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
     @Transactional
-    public ComplaintResponse updateStatus(Long id, ComplaintStatusRequest request) {
+    public ComplaintResponse assignTo(Long id, Long assigneeId, String currentEmail) {
         Complaint complaint = findEntity(id);
-        complaint.setStatus(request.status());
+        User current = userRepository.findByEmail(currentEmail)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + currentEmail));
 
+        if (assigneeId == null) {
+            // unassign is allowed for managers
+            complaint.setAssignedTo(null);
+            return toResponse(complaintRepository.save(complaint));
+        }
+
+        User assignee = userRepository.findById(assigneeId)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + assigneeId));
+
+        // Admin can assign to any STAFF/ADMIN. Staff can only assign to themselves (existing behavior).
+        if (current.getRole() != User.Role.ADMIN && !assignee.getId().equals(current.getId())) {
+            throw new AccessDeniedException("Only admin can assign complaints to other staff members");
+        }
+        if (assignee.getRole() == User.Role.STUDENT) {
+            throw new IllegalArgumentException("Complaints can only be assigned to staff/admin users");
+        }
+
+        complaint.setAssignedTo(assignee);
+        return toResponse(complaintRepository.save(complaint));
+    }
+
+    @PreAuthorize("hasAnyRole('STAFF', 'ADMIN')")
+    @Transactional
+    public ComplaintResponse updateStatus(Long id, ComplaintStatusRequest request, String currentEmail) {
+        Complaint complaint = findEntity(id);
+        User current = userRepository.findByEmail(currentEmail)
+                .orElseThrow(() -> new NoSuchElementException("User not found: " + currentEmail));
+
+        // Staff can only update status of complaints assigned to them; admin can update any.
+        if (current.getRole() != User.Role.ADMIN) {
+            if (complaint.getAssignedTo() == null || !complaint.getAssignedTo().getId().equals(current.getId())) {
+                throw new AccessDeniedException("You can only update the status of complaints assigned to you");
+            }
+        }
+
+        complaint.setStatus(request.status());
         return toResponse(complaintRepository.save(complaint));
     }
 

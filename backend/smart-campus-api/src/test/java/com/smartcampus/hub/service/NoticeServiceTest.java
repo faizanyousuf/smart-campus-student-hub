@@ -52,6 +52,7 @@ class NoticeServiceTest {
                 "Exam schedule",
                 "The exam timetable is published.",
                 Notice.Category.ACADEMIC,
+                null,
                 false
         );
 

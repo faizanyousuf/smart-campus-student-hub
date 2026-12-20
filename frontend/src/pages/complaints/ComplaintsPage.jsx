@@ -16,8 +16,10 @@ const emptyForm = { title: '', description: '', category: 'FACILITY' };
 export default function ComplaintsPage() {
   const { user } = useAuth();
   const canManage = user?.role === 'STAFF' || user?.role === 'ADMIN';
+  const isAdmin = user?.role === 'ADMIN';
 
   const [complaints, setComplaints] = useState([]);
+  const [staff, setStaff] = useState([]);
   const [error, setError] = useState('');
   const [form, setForm] = useState(emptyForm);
 
@@ -31,6 +33,13 @@ export default function ComplaintsPage() {
   useEffect(() => {
     load();
   }, []);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    api.get('/users')
+      .then((r) => setStaff(r.data.filter((u) => u.role === 'STAFF' || u.role === 'ADMIN')))
+      .catch(() => { /* non-fatal: assignment dropdown just won't show */ });
+  }, [isAdmin]);
 
   const create = async (event) => {
     event.preventDefault();
@@ -48,6 +57,16 @@ export default function ComplaintsPage() {
   const assignToMe = async (complaint) => {
     try {
       await api.patch(`/complaints/${complaint.id}/assign`);
+      load();
+    } catch (err) {
+      setError(apiError(err));
+    }
+  };
+
+  const assignToUser = async (complaint, assigneeId) => {
+    setError('');
+    try {
+      await api.patch(`/complaints/${complaint.id}/assign`, { assigneeId: Number(assigneeId) });
       load();
     } catch (err) {
       setError(apiError(err));
@@ -175,16 +194,30 @@ export default function ComplaintsPage() {
                           <Icon name="check" size={13} /> Assign to me
                         </button>
                       )}
-                      <select
-                        aria-label={`Status for ${complaint.referenceCode}`}
-                        value={complaint.status}
-                        onChange={(e) => changeStatus(complaint, e.target.value)}
-                      >
-                        <option>OPEN</option>
-                        <option>IN_PROGRESS</option>
-                        <option>RESOLVED</option>
-                        <option>REJECTED</option>
-                      </select>
+                      {isAdmin && staff.length > 0 && (
+                        <select
+                          aria-label={`Assign ${complaint.referenceCode}`}
+                          value={complaint.assignedToId ? String(complaint.assignedToId) : ''}
+                          onChange={(e) => { if (e.target.value) assignToUser(complaint, e.target.value); }}
+                        >
+                          <option value="">Assign to staff…</option>
+                          {staff.map((s) => (
+                            <option key={s.id} value={s.id}>{s.fullName} ({s.role})</option>
+                          ))}
+                        </select>
+                      )}
+                      {(isAdmin || complaint.assignedToId === user?.id) && (
+                        <select
+                          aria-label={`Status for ${complaint.referenceCode}`}
+                          value={complaint.status}
+                          onChange={(e) => changeStatus(complaint, e.target.value)}
+                        >
+                          <option>OPEN</option>
+                          <option>IN_PROGRESS</option>
+                          <option>RESOLVED</option>
+                          <option>REJECTED</option>
+                        </select>
+                      )}
                     </div>
                   )}
                 </article>

@@ -71,7 +71,8 @@ public class AuthService {
                 user.getId(),
                 user.getEmail(),
                 user.getRole().name(),
-                user.getFullName()
+                user.getFullName(),
+                user.getDepartment()
         );
     }
 
@@ -83,7 +84,8 @@ public class AuthService {
                 user.getId(),
                 user.getEmail(),
                 user.getRole().name(),
-                user.getFullName()
+                user.getFullName(),
+                user.getDepartment()
         );
     }
 }

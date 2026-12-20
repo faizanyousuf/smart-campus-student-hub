@@ -1,12 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import Icon from '../../components/Icon.jsx';
-import { Badge, EmptyState, apiError } from '../../components/ui.jsx';
+import { Badge, EmptyState, ErrorBox, apiError } from '../../components/ui.jsx';
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [dept, setDept] = useState(user?.department || '');
+  const [deptMsg, setDeptMsg] = useState('');
+  const [deptErr, setDeptErr] = useState('');
+  const [savingDept, setSavingDept] = useState(false);
 
   useEffect(() => {
     api
@@ -14,6 +20,21 @@ export default function DashboardPage() {
       .then((response) => setData(response.data))
       .catch((err) => setError(apiError(err)));
   }, []);
+
+  useEffect(() => { setDept(user?.department || ''); }, [user]);
+
+  const saveDepartment = async (e) => {
+    e.preventDefault();
+    setDeptErr(''); setDeptMsg(''); setSavingDept(true);
+    try {
+      await api.patch(`/users/${user.id}/department`, { department: dept });
+      setDeptMsg('Department updated. It will be reflected fully after you sign in again.');
+    } catch (err) {
+      setDeptErr(apiError(err));
+    } finally {
+      setSavingDept(false);
+    }
+  };
 
   if (error) {
     return <EmptyState title="Could not load dashboard" text={error} />;
@@ -165,6 +186,27 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {(user?.role === 'STAFF' || user?.role === 'ADMIN') && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="card-head">
+            <div>
+              <h3 className="card-title">My department</h3>
+              <p className="card-sub">Set the department you belong to. Staff/faculty can post notices targeted to a department.</p>
+            </div>
+            <Icon name="users" size={18} className="muted" />
+          </div>
+          {deptErr && <ErrorBox message={deptErr} />}
+          {deptMsg && <div className="muted" style={{ marginBottom: 10, color: '#8fd19e' }}>{deptMsg}</div>}
+          <form onSubmit={saveDepartment} style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
+            <div className="field" style={{ minWidth: 260, flex: 1 }}>
+              <label htmlFor="my-dept">Department</label>
+              <input id="my-dept" placeholder="e.g. Computer Science" value={dept} onChange={(e) => setDept(e.target.value)} />
+            </div>
+            <button className="btn btn-primary" type="submit" disabled={savingDept}>{savingDept ? 'Saving...' : 'Save department'}</button>
+          </form>
+        </div>
+      )}
 
       <div className="card" style={{ marginTop: 16 }}>
         <div className="card-head">

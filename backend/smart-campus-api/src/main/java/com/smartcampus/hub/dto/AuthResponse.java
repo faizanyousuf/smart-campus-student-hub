@@ -7,6 +7,7 @@ public record AuthResponse(
         Long id,
         String email,
         String role,
-        String fullName
+        String fullName,
+        String department
 ) {
 }
