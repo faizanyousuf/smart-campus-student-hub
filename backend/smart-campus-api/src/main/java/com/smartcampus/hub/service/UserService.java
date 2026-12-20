@@ -25,17 +25,20 @@ public class UserService {
     private final ComplaintRepository complaintRepository;
     private final LostItemRepository lostItemRepository;
     private final ClaimRepository claimRepository;
+    private final com.smartcampus.hub.repository.DepartmentRepository departmentRepository;
 
     public UserService(UserRepository userRepository,
                        NoticeRepository noticeRepository,
                        ComplaintRepository complaintRepository,
                        LostItemRepository lostItemRepository,
-                       ClaimRepository claimRepository) {
+                       ClaimRepository claimRepository,
+                       com.smartcampus.hub.repository.DepartmentRepository departmentRepository) {
         this.userRepository = userRepository;
         this.noticeRepository = noticeRepository;
         this.complaintRepository = complaintRepository;
         this.lostItemRepository = lostItemRepository;
         this.claimRepository = claimRepository;
+        this.departmentRepository = departmentRepository;
     }
 
     @PreAuthorize("hasRole('ADMIN')")
@@ -59,19 +62,15 @@ public class UserService {
         return UserResponse.from(userRepository.save(user));
     }
 
-    @PreAuthorize("hasAnyRole('STAFF','ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     @Transactional
     public UserResponse updateDepartment(Long id, UserDepartmentRequest request, String currentEmail) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("User not found: " + id));
 
-        // staff can only set their own department; admin can set any user's
+        // users can only set their own department (any authenticated role)
         if (!user.getEmail().equalsIgnoreCase(currentEmail)) {
-            User current = userRepository.findByEmail(currentEmail)
-                    .orElseThrow(() -> new NoSuchElementException("User not found: " + currentEmail));
-            if (current.getRole() != User.Role.ADMIN) {
-                throw new IllegalArgumentException("You can only update your own department.");
-            }
+            throw new IllegalArgumentException("You can only update your own department.");
         }
 
         String dept = request.department();
@@ -81,6 +80,13 @@ public class UserService {
         }
         if (dept != null && dept.length() > 100) {
             throw new IllegalArgumentException("Department must be 100 characters or fewer.");
+        }
+        if (dept != null && !departmentRepository.existsByNameIgnoreCase(dept)) {
+            throw new IllegalArgumentException("Select a valid department from the list.");
+        }
+        // normalize to canonical name if present
+        if (dept != null) {
+            dept = departmentRepository.findByNameIgnoreCase(dept).map(d -> d.getName()).orElse(dept);
         }
         user.setDepartment(dept);
         return UserResponse.from(userRepository.save(user));

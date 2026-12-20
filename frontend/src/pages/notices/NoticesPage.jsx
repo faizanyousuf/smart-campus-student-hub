@@ -18,8 +18,12 @@ export default function NoticesPage() {
   const canManage = user?.role === 'STAFF' || user?.role === 'ADMIN';
 
   const [notices, setNotices] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [error, setError] = useState('');
   const [form, setForm] = useState(emptyForm);
+  const [deptFilter, setDeptFilter] = useState(user?.department || '');
+
+  useEffect(() => { setDeptFilter(user?.department || ''); }, [user]);
 
   const load = () => {
     api
@@ -31,6 +35,7 @@ export default function NoticesPage() {
   useEffect(() => {
     load();
   }, []);
+  useEffect(() => { api.get('/departments').then((r)=>setDepartments(r.data)).catch(()=>{}); }, []);
 
   const create = async (event) => {
     event.preventDefault();
@@ -63,7 +68,12 @@ export default function NoticesPage() {
     }
   };
 
-  const sorted = [...notices].sort((a, b) => Number(b.pinned) - Number(a.pinned));
+  const filtered = notices.filter((n) => {
+    if (!deptFilter) return true;
+    if (!n.department) return true; // general notices visible to all
+    return n.department.toLowerCase() === deptFilter.toLowerCase();
+  });
+  const sorted = [...filtered].sort((a, b) => Number(b.pinned) - Number(a.pinned));
 
   return (
     <>
@@ -81,6 +91,22 @@ export default function NoticesPage() {
       />
 
       <ErrorBox message={error} />
+
+      <div className="card" style={{ marginBottom: 16 }}>
+        <div className="card-head" style={{ marginBottom: 0 }}>
+          <div>
+            <h3 className="card-title">Filter by department</h3>
+            <p className="card-sub">Shows notices for the selected department and general notices.</p>
+          </div>
+        </div>
+        <div className="field" style={{ maxWidth: 360, marginTop: 10 }}>
+          <label htmlFor="notice-filter">Department</label>
+          <select id="notice-filter" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+            <option value="">All departments</option>
+            {departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+          </select>
+        </div>
+      </div>
 
       <div className="content-grid">
         {canManage && (
@@ -127,12 +153,14 @@ export default function NoticesPage() {
                 </div>
                 <div className="field">
                   <label htmlFor="notice-department">Department (optional)</label>
-                  <input
+                  <select
                     id="notice-department"
-                    placeholder="e.g. Computer Science"
                     value={form.department}
                     onChange={(e) => setForm({ ...form, department: e.target.value })}
-                  />
+                  >
+                    <option value="">All departments</option>
+                    {departments.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+                  </select>
                 </div>
                 <div className="field field-full">
                   <label className="check-row">

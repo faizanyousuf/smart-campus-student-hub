@@ -172,6 +172,32 @@ public class LostItemService {
         return toItemResponse(lostItemRepository.save(item));
     }
 
+    @Transactional
+    public LostItemResponse update(Long id, String email, LostItemRequest request) {
+        LostItem item = findItem(id);
+        if (!item.getCreatedBy().getEmail().equalsIgnoreCase(email)) {
+            throw new AccessDeniedException("You can only edit your own item");
+        }
+        item.setItemName(request.itemName());
+        item.setDescription(request.description());
+        item.setCategory(request.category());
+        item.setLocation(request.location());
+        item.setLostOrFound(request.lostOrFound());
+        item.setImageUrl(request.imageUrl());
+        return toItemResponse(lostItemRepository.save(item));
+    }
+
+    @Transactional
+    public void delete(Long id, String email) {
+        LostItem item = findItem(id);
+        if (!item.getCreatedBy().getEmail().equalsIgnoreCase(email)) {
+            throw new AccessDeniedException("You can only delete your own item");
+        }
+        // remove claims first to satisfy FK
+        claimRepository.findByItem(item).forEach(claimRepository::delete);
+        lostItemRepository.delete(item);
+    }
+
     private ClaimResponse decide(Long claimId, Claim.Status decision, String staffEmail) {
         Claim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new NoSuchElementException("Claim not found: " + claimId));

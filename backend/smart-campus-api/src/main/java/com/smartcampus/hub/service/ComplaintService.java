@@ -131,6 +131,27 @@ public class ComplaintService {
         return toResponse(complaintRepository.save(complaint));
     }
 
+    @Transactional
+    public ComplaintResponse update(Long id, String email, com.smartcampus.hub.dto.ComplaintRequest request) {
+        Complaint complaint = findEntity(id);
+        if (!complaint.getCreatedBy().getEmail().equalsIgnoreCase(email)) {
+            throw new AccessDeniedException("You can only edit your own complaint");
+        }
+        complaint.setTitle(request.title());
+        complaint.setDescription(request.description());
+        complaint.setCategory(request.category());
+        return toResponse(complaintRepository.save(complaint));
+    }
+
+    @Transactional
+    public void delete(Long id, String email) {
+        Complaint complaint = findEntity(id);
+        if (!complaint.getCreatedBy().getEmail().equalsIgnoreCase(email)) {
+            throw new AccessDeniedException("You can only delete your own complaint");
+        }
+        complaintRepository.delete(complaint);
+    }
+
     private boolean isManager(Authentication authentication) {
         return authentication.getAuthorities().stream()
                 .anyMatch(authority ->

@@ -57,4 +57,17 @@ public class ComplaintController {
                                           @AuthenticationPrincipal UserDetails userDetails) {
         return complaintService.updateStatus(id, request, userDetails.getUsername());
     }
+
+    @PutMapping("/{id}")
+    public ComplaintResponse update(@PathVariable Long id,
+                                    @AuthenticationPrincipal UserDetails userDetails,
+                                    @Valid @RequestBody ComplaintRequest request) {
+        return complaintService.update(id, userDetails.getUsername(), request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
+        complaintService.delete(id, userDetails.getUsername());
+    }
 }

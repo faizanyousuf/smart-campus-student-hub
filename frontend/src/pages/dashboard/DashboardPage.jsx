@@ -10,6 +10,7 @@ export default function DashboardPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [dept, setDept] = useState(user?.department || '');
+  const [deptOptions, setDeptOptions] = useState([]);
   const [deptMsg, setDeptMsg] = useState('');
   const [deptErr, setDeptErr] = useState('');
   const [savingDept, setSavingDept] = useState(false);
@@ -22,6 +23,7 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => { setDept(user?.department || ''); }, [user]);
+  useEffect(() => { api.get('/departments').then((r) => setDeptOptions(r.data)).catch(() => {}); }, []);
 
   const saveDepartment = async (e) => {
     e.preventDefault();
@@ -187,12 +189,12 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {(user?.role === 'STAFF' || user?.role === 'ADMIN') && (
+      {user?.role !== 'ADMIN' && (
         <div className="card" style={{ marginTop: 16 }}>
           <div className="card-head">
             <div>
               <h3 className="card-title">My department</h3>
-              <p className="card-sub">Set the department you belong to. Staff/faculty can post notices targeted to a department.</p>
+              <p className="card-sub">Select your department from the official list (managed by admin).</p>
             </div>
             <Icon name="users" size={18} className="muted" />
           </div>
@@ -201,7 +203,11 @@ export default function DashboardPage() {
           <form onSubmit={saveDepartment} style={{ display: 'flex', gap: 10, alignItems: 'end', flexWrap: 'wrap' }}>
             <div className="field" style={{ minWidth: 260, flex: 1 }}>
               <label htmlFor="my-dept">Department</label>
-              <input id="my-dept" placeholder="e.g. Computer Science" value={dept} onChange={(e) => setDept(e.target.value)} />
+              <select id="my-dept" value={dept} onChange={(e) => setDept(e.target.value)}>
+                <option value="">Select department…</option>
+                {dept && !deptOptions.some((d) => d.name === dept) && <option value={dept}>{dept}</option>}
+                {deptOptions.map((d) => <option key={d.id} value={d.name}>{d.name}</option>)}
+              </select>
             </div>
             <button className="btn btn-primary" type="submit" disabled={savingDept}>{savingDept ? 'Saving...' : 'Save department'}</button>
           </form>

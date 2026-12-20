@@ -29,6 +29,7 @@ export default function LostFoundPage() {
   const [claims, setClaims] = useState([]);
   const [error, setError] = useState('');
   const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState(null);
 
   const loadItems = () => {
     const url = filter === 'ALL' ? '/lost-items' : `/lost-items/type/${filter}`;
@@ -54,14 +55,30 @@ export default function LostFoundPage() {
   const report = async (event) => {
     event.preventDefault();
     setError('');
-
     try {
-      await api.post('/lost-items', form);
+      if (editingId) {
+        await api.put(`/lost-items/${editingId}`, form);
+      } else {
+        await api.post('/lost-items', form);
+      }
       setForm(emptyForm);
+      setEditingId(null);
       loadItems();
     } catch (err) {
       setError(apiError(err));
     }
+  };
+
+  const startEdit = (item) => {
+    setEditingId(item.id);
+    setForm({ itemName: item.itemName, description: item.description, category: item.category, location: item.location, lostOrFound: item.lostOrFound, imageUrl: item.imageUrl || '' });
+  };
+  const cancelEdit = () => { setEditingId(null); setForm(emptyForm); };
+  const removeItem = async (item) => {
+    if (!window.confirm('Delete this item?')) return;
+    setError('');
+    try { await api.delete(`/lost-items/${item.id}`); if (editingId === item.id) cancelEdit(); loadItems(); loadClaims(); }
+    catch (err) { setError(apiError(err)); }
   };
 
   const claimItem = async (item) => {
@@ -137,8 +154,8 @@ export default function LostFoundPage() {
         <div className="card">
           <div className="card-head">
             <div>
-              <h3 className="card-title">Report an item</h3>
-              <p className="card-sub">Help reunite belongings with their owners.</p>
+              <h3 className="card-title">{editingId ? 'Edit item' : 'Report an item'}</h3>
+              <p className="card-sub">{editingId ? 'Update your reported item.' : 'Help reunite belongings with their owners.'}</p>
             </div>
             <Icon name="plus" size={18} />
           </div>
@@ -203,8 +220,9 @@ export default function LostFoundPage() {
             </div>
             <div className="form-actions">
               <button className="btn btn-primary" type="submit">
-                <Icon name="plus" size={15} /> Report item
+                <Icon name="plus" size={15} /> {editingId ? 'Save changes' : 'Report item'}
               </button>
+              {editingId && <button className="btn" type="button" onClick={cancelEdit}>Cancel</button>}
             </div>
           </form>
         </div>
@@ -251,6 +269,12 @@ export default function LostFoundPage() {
                     <span>by {item.createdByName}</span>
                   </div>
                   <div className="item-actions">
+                    {item.createdById === user?.id && (
+                      <>
+                        <button className="btn btn-sm" onClick={() => startEdit(item)}>Edit</button>
+                        <button className="btn btn-sm btn-danger" onClick={() => removeItem(item)}>Delete</button>
+                      </>
+                    )}
                     {!canManage &&
                       (item.lostOrFound === 'FOUND' ? (
                         canClaim(item) ? (

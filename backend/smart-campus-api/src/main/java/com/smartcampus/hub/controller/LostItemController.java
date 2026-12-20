@@ -73,4 +73,17 @@ public class LostItemController {
                                          @Valid @RequestBody LostItemStatusRequest request) {
         return lostItemService.updateItemStatus(id, request.status());
     }
+
+    @PutMapping("/{id}")
+    public LostItemResponse update(@PathVariable Long id,
+                                   @AuthenticationPrincipal UserDetails userDetails,
+                                   @Valid @RequestBody LostItemRequest request) {
+        return lostItemService.update(id, userDetails.getUsername(), request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
+        lostItemService.delete(id, userDetails.getUsername());
+    }
 }
